@@ -11,7 +11,7 @@
 body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px}
 .tabs{display:flex;gap:6px;background:#f3e6e1;border-radius:14px;padding:4px}
-.tabs button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:11px;font-size:15px;font-weight:700;color:var(--sub)}
+.tabs button{flex:1;border:0;background:transparent;padding:10px 2px;border-radius:11px;font-size:13.5px;white-space:nowrap;font-weight:700;color:var(--sub)}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .tabs .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--pink);color:#fff;font-size:12px;line-height:20px}
 main{padding:4px 14px 120px}
@@ -47,6 +47,16 @@ input[type=search],input[type=text]{width:100%;border:1px solid var(--line);bord
 .toast.on{opacity:.92}
 .foot{color:var(--sub);font-size:12px;line-height:1.6;margin:20px 2px}
 a{color:var(--pink)}
+.verdict{background:#eef7f0;color:#2f6b43;border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.45;margin-top:6px;font-weight:600}
+.verdict.warn{background:#fff3e0;color:#8a5a12}
+.bar{height:10px;background:#f3e6e1;border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--pink)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{background:#fff;border-radius:14px;padding:6px;text-align:center;position:relative;box-shadow:0 1px 4px rgba(200,120,120,.08)}
+.cell img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;background:#f7efec}
+.cell .ct{font-size:11.5px;line-height:1.3;height:30px;overflow:hidden;margin-top:4px}
+.cell.own{outline:3px solid var(--green)}.cell.own::after{content:'보유';position:absolute;top:8px;left:8px;background:var(--green);color:#fff;font-size:11px;font-weight:800;border-radius:8px;padding:1px 6px}
+.cell .st{font-size:11px;color:var(--sub)}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:16px 16px 34px;box-shadow:0 -4px 20px rgba(0,0,0,.15);z-index:8;display:none}.sheet.on{display:block}
 </style>
 </head>
 <body>
@@ -54,8 +64,9 @@ a{color:var(--pink)}
   <div class="tabs">
     <button data-tab="cart" class="on">장바구니<span class="cnt" id="cnt">0</span></button>
     <button data-tab="browse">둘러보기</button>
-    <button data-tab="first">처음이에요</button>
+    <button data-tab="dex">도감</button>
     <button data-tab="used">일본 중고</button>
+    <button data-tab="first">처음</button>
   </div>
 </header>
 <main>
@@ -71,9 +82,11 @@ a{color:var(--pink)}
   </section>
   <section id="first" class="sec"></section>
   <section id="used" class="sec"></section>
+  <section id="dex" class="sec"></section>
   <div class="foot">비공식 팬 정보 채널 t.me/chiikawa_jikgu · 구매대행 아님 · 결제는 치이카와 마켓 본인 계정으로 직접 진행돼요. 가격은 수집 시점 기준이라 결제 화면에서 다시 확인해 주세요.</div>
 </main>
 <div class="toast" id="toast"></div>
+<div class="sheet" id="sheet"></div>
 <script>
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const SHIP = 26350, BOT = 'chiikawa_jikgu_alert_bot';
@@ -107,6 +120,8 @@ function itemCard(x, mode) {
   if (x.n) tags.push('<span class="tag red">해외배송 불가</span>');
   if (x.l) tags.push(`<span class="tag">1회 ${x.l}개 한정</span>`);
   if (x.e) tags.push(`<span class="tag">${esc(x.e)}</span>`);
+  if (x.sp) tags.push(`<span class="tag red">지난번 약 ${x.sp < 60 ? x.sp + '분' : Math.round(x.sp / 60) + '시간'} 만에 품절</span>`);
+  if (x.rc && !x.u) tags.push(`<span class="tag gray">재입고 이력 ${x.rc}회</span>`);
   const btns = [];
   if (mode === 'cart') btns.push(`<button class="btn ghost small" onclick="rm('${x.v}')">빼기</button>`);
   else if (x.u) btns.push(`<button class="btn small" onclick="watchIt('${x.v}')">${watch.includes(String(x.v)) ? '알림 신청됨' : '판매 시작 알림'}</button>`);
@@ -131,7 +146,7 @@ function renderCart() {
   const sub = ship.reduce((s, x) => s + price(x), 0);
   let h = `<h2>공식 직배송 ${ship.length}종</h2>` + ship.map(x => itemCard(x, 'cart')).join('');
   if (ship.length) h += `<div class="sum"><div class="row"><span>상품 합계</span><b>${won(sub)}</b></div><div class="row"><span>배송비 (주문당 1회)</span><b>약 ${SHIP.toLocaleString('ko-KR')}원</b></div>
-    <div class="row tot"><span>예상 총액</span><span>약 ${won(sub + SHIP)}</span></div><div class="note">관부가세는 상품가에 포함 · 개당 배송비 약 ${Math.round(SHIP / ship.length).toLocaleString('ko-KR')}원</div></div>`;
+    <div class="row tot"><span>예상 총액</span><span>약 ${won(sub + SHIP)}</span></div><div class="note">관부가세는 상품가에 포함 · 개당 배송비 약 ${Math.round(SHIP / ship.length).toLocaleString('ko-KR')}원</div>${ship.length < 3 ? `<div class="verdict warn">${3 - ship.length}개 더 담으면 개당 배송비가 약 ${won(SHIP / 3)}로 줄어요. 1개만 사면 번개장터 중고가 더 쌀 때도 있어요.</div>` : `<div class="verdict">배송비가 ${ship.length}개로 나뉘어서 개당 약 ${won(SHIP / ship.length)}이에요. 공식몰 묶음 구매가 유리한 구간이에요.</div>`}</div>`;
   if (ship.length && buyable.length < ship.length) h += `<div class="note">품절·발매 전 상품은 결제창에서 빠져요.</div>`;
   if (noShip.length) h += `<h2>해외배송 불가 ${noShip.length}종</h2><div class="note">이 상품들은 Buyee의 'URL로 주문'으로 받을 수 있어요. 주소 복사 후 붙여 넣기.</div>` +
     noShip.map(x => itemCard(x, 'cart') + `<div class="actions" style="margin:-4px 0 12px"><button class="btn ghost small" onclick="copy('${prodUrl(x)}')">상품 주소 복사</button><button class="btn small" onclick="openExt('https://buyee.jp/myurlpurchase/product/input')">Buyee로 주문</button></div>`).join('');
@@ -178,6 +193,72 @@ let USED = null, usedSort = 'hot', usedF = { c: '', ty: '', se: '', q: '' };
 const CHAR_CODE = { chiikawa: '치이카와', hachiware: '하치와레', usagi: '우사기', momonga: '모몽가', kuri: '쿠리만쥬', rakko: '랏코', shisa: '시사', anoko: '아노코', yoroi: '갑옷씨' };
 const aff = u => (DATA.aff ? DATA.aff.replace('{url}', encodeURIComponent(u)) : u);
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+// ---- 어디서 사는 게 제일 싼가 (품절 굿즈) ----
+// 후보: 공식 재입고 기다리기(정가+3개 묶음 배송비), Buyee 경유 메루카리 최저 매물 도착가, 번개장터 시세
+function verdictUsed(x) {
+  if (x.av) return `<div class="verdict">지금 공식몰에서 다시 정가에 팔고 있어요. 중고보다 공식몰이 먼저예요.</div>`;
+  const opts = [];
+  if (x.l) opts.push(['일본 중고(Buyee)', x.l]);
+  if (x.b) opts.push(['번개장터', x.b]);
+  const wait = x.k && x.rc && !x.nr ? x.k + SHIP / 3 : null;
+  if (!opts.length && !wait) return '';
+  opts.sort((a, b) => a[1] - b[1]);
+  const best = opts[0];
+  if (wait && (!best || wait < best[1] * 0.85)) {
+    const gap = best ? ` 중고보다 약 ${won(best[1] - wait)} 아껴요.` : '';
+    return `<div class="verdict warn">급하지 않으면 재입고를 기다려 보세요. 재입고 이력 ${x.rc}회(최근 ${+x.rl.slice(4, 6)}/${+x.rl.slice(6, 8)}), 정가로 3개 묶어 사면 개당 약 ${won(wait)}.${gap}</div>`;
+  }
+  if (!best) return '';
+  const other = opts[1] ? ` (${opts[1][0]}보다 약 ${won(opts[1][1] - best[1])} 쌈)` : '';
+  return `<div class="verdict">지금 제일 싼 길: <b>${best[0]}</b> 약 ${won(best[1])}${other}</div>`;
+}
+
+// ---- 컬렉션 도감 ----
+let DEX = null, dexSer = 0, dexAll = false, own = new Set();
+const OWN_KEYS = ['own0', 'own1', 'own2', 'own3'];
+async function loadOwn() { const parts = await Promise.all(OWN_KEYS.map(k => store.get(k))); own = new Set(parts.filter(Boolean).join(',').split(',').filter(Boolean)); }
+function saveOwn() { const arr = [...own]; for (let i = 0; i < OWN_KEYS.length; i++) store.set(OWN_KEYS[i], arr.slice(i * 280, (i + 1) * 280).join(',')); }
+async function renderDex() {
+  const el = $('#dex');
+  if (!DEX) { el.innerHTML = '<div class="empty">도감을 불러오는 중이에요...</div>'; try { DEX = await (await fetch('dex.json?t=' + Math.floor(Date.now() / 600000))).json(); } catch { DEX = { series: [] }; } await loadUsed(); }
+  const S = DEX.series[dexSer]; if (!S) { el.innerHTML = '<div class="empty">도감 데이터가 아직 없어요.</div>'; return; }
+  const UH = new Map((USED?.items || []).map(u => [u.h, u]));
+  const xs = S.items.filter(x => dexAll || x.ty === '마스코트' || x.ty === '인형');
+  const have = xs.filter(x => own.has(x.h)).length, pct = xs.length ? Math.round(have / xs.length * 100) : 0;
+  const miss = xs.filter(x => !own.has(x.h));
+  const buyNow = miss.filter(x => x.a && !x.u), soon = miss.filter(x => x.u), gone = miss.filter(x => !x.a && !x.u);
+  const usedSum = gone.map(x => UH.get(x.h)?.l).filter(Boolean);
+  el.innerHTML = `<h2>컬렉션 도감</h2>
+    <div class="note">가진 굿즈를 눌러 체크하면 시리즈 완성률과 빠진 것을 어디서 구할지 알려 드려요. 체크 기록은 내 텔레그램 계정의 이 봇 전용 저장소에만 있어요.</div>
+    <div class="filters"><select onchange="dexSer=+this.value;renderDex()">${DEX.series.map((d, i) => `<option value="${i}" ${i === dexSer ? 'selected' : ''}>${esc(d.n)} (${d.items.length})</option>`).join('')}</select>
+    <select onchange="dexAll=this.value==='1';renderDex()"><option value="0" ${dexAll ? '' : 'selected'}>마스코트·인형만</option><option value="1" ${dexAll ? 'selected' : ''}>키링·피규어·배지 포함</option></select></div>
+    <div class="sum"><b>${esc(S.n)}</b> ${have}/${xs.length}종 모음 (${pct}%)<div class="bar"><i style="width:${pct}%"></i></div>
+    ${miss.length ? `빠진 ${miss.length}종: 지금 공식몰 ${buyNow.length}종 · 발매 예정 ${soon.length}종 · 품절 ${gone.length}종${usedSum.length ? ` (그중 ${usedSum.length}종은 일본 중고로 합계 약 ${won(usedSum.reduce((a, b) => a + b, 0))})` : ''}` : '이 시리즈를 다 모았어요!'}
+    ${buyNow.length ? `<button class="btn block" onclick="dexAddAll()">공식몰에 있는 ${buyNow.length}종 장바구니에 담기</button>` : ''}</div>
+    <div class="grid">${xs.map(x => `<div class="cell ${own.has(x.h) ? 'own' : ''}" onclick="dexTap('${x.h}')"><img loading="lazy" src="${esc(x.i || '')}" alt=""><div class="ct">${esc(x.t.replace(/^치이카와\s+/, ''))}</div><div class="st">${x.a ? '판매중' : x.u ? '발매 예정' : (x.nr ? '재입고 없음' : '품절')}</div></div>`).join('')}</div>`;
+}
+function dexItem(h) { for (const d of DEX.series) { const x = d.items.find(y => y.h === h); if (x) return x; } }
+function dexTap(h) {
+  const x = dexItem(h); if (!x) return;
+  const u = (USED?.items || []).find(y => y.h === h);
+  const owned = own.has(h);
+  const b = [`<button class="btn ${owned ? 'ghost' : ''} small" onclick="dexOwn('${h}')">${owned ? '보유 해제' : '가지고 있어요'}</button>`];
+  if (!owned) {
+    if (x.a && !x.u) b.push(`<button class="btn small" onclick="add('${x.v}');dexClose()">장바구니 담기</button>`);
+    else if (!x.nr) b.push(`<button class="btn small" onclick="watchIt('${x.v}')">${x.u ? '판매 시작 알림' : '재입고 알림'}</button>`);
+    if (u) b.push(`<button class="btn ghost small" onclick="openTg('https://t.me/${BOT}?start=tp_${h}')">중고 목표가 알림</button>`, `<button class="btn ghost small" onclick="openExt('${aff(`https://buyee.jp/mercari/search?keyword=${encodeURIComponent(u.q)}&status=on_sale&order-sort=asc-price${u.sm ? '&price_min=' + Math.floor(u.sm * 0.5 / 100) * 100 : ''}&lang=ko`)}')">일본 매물 보기</button>`);
+  }
+  const info = [`정가 ¥${x.j.toLocaleString('ja-JP')}${x.d ? ' · ' + x.d.replace('-', '.') + ' 발매' : ''}`];
+  if (x.rc) info.push(`재입고 이력 ${x.rc}회 (최근 ${+x.rl.slice(4, 6)}/${+x.rl.slice(6, 8)})`);
+  if (x.nr) info.push('공식몰 표기: 재입고 없음');
+  if (u?.m) info.push(`일본 중고 지금 최저 ¥${u.m.toLocaleString('ja-JP')}`);
+  $('#sheet').innerHTML = `<div style="display:flex;gap:12px"><img src="${esc(x.i || '')}" style="width:84px;height:84px;object-fit:contain;border-radius:12px;background:#f7efec"><div><b>${esc(x.t)}</b><div class="note">${info.join('<br>')}</div></div></div>${u ? verdictUsed(u) : ''}<div class="actions">${b.join('')}<button class="btn ghost small" onclick="dexClose()">닫기</button></div>`;
+  $('#sheet').classList.add('on'); haptic();
+}
+function dexClose() { $('#sheet').classList.remove('on'); }
+function dexOwn(h) { own.has(h) ? own.delete(h) : own.add(h); saveOwn(); dexClose(); renderDex(); haptic(); }
+function dexAddAll() { const S = DEX.series[dexSer]; let n = 0; for (const x of S.items) if ((dexAll || x.ty === '마스코트' || x.ty === '인형') && !own.has(x.h) && x.a && !x.u && add(String(x.v), true)) n++; toast(n ? `${n}종 담았어요` : '이미 담겨 있어요'); }
+
 async function loadUsed() {
   if (USED) return USED;
   try { USED = await (await fetch('used.json?t=' + Math.floor(Date.now() / 600000))).json(); } catch { USED = { items: [] }; }
@@ -195,11 +276,13 @@ function usedCard(x) {
   if (x.sm) lines.push(`판매완료 중앙값 <b>${yen(x.sm)}</b>`);
   lines.push(x.o ? `지금 매물 ${x.o}개 · 최저 <b>${yen(x.m)}</b> → Buyee로 받으면 약 <b>${won(x.l)}</b>` : '지금 올라온 매물 없음');
   if (x.b) lines.push(`번개장터 시세 ${won(x.b)}`);
+  const vd = verdictUsed(x);
   const btns = [];
   btns.push(`<button class="btn small" onclick="openExt('${buyeeAll}')">일본 매물 최저가순 보기</button>`);
   btns.push(`<button class="btn ghost small" onclick="openTg('https://t.me/${BOT}?start=tp_${x.h}')">목표가 알림</button>`);
   if (x.bu) btns.push(`<button class="btn ghost small" onclick="openExt('${x.bu}')">번장</button>`);
-  return `<div class="item"><img src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div><div class="p" style="font-size:13px;line-height:1.55">${lines.join('<br>')}</div>${tags.join('')}<div class="actions">${btns.join('')}</div></div></div>`;
+  if (x.rc && !x.nr && !x.av) btns.push(`<button class="btn ghost small" onclick="watchIt('${x.v}')">재입고 알림</button>`);
+  return `<div class="item"><img src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div><div class="p" style="font-size:13px;line-height:1.55">${lines.join('<br>')}</div>${tags.join('')}${vd}<div class="actions">${btns.join('')}</div></div></div>`;
 }
 async function renderUsed() {
   const el = $('#used');
@@ -219,6 +302,7 @@ async function renderUsed() {
     <div class="actions">${Object.entries(DATA.cp).map(([n, u]) => `<button class="btn ghost small" onclick="openExt('${u}')">쿠팡: ${esc(n)}</button>`).join('')}</div>
     <div class="note" style="font-size:11px">이 버튼은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>` : ''}
     <div class="sum">Buyee 도착가 = 매물가 + 구매수수료 ¥500 + 일본 내 배송(약 ¥300) + 국제배송(소형 약 ¥657~), 환율 반영 추정. 여러 개를 묶어 보내면 개당 비용이 줄어요. Buyee 가입이 따로 필요하고, 중고는 상태 설명을 꼭 읽어 주세요. 일부 링크는 제휴 링크예요(가격은 같아요).</div>
+    <div class="sum">중고는 가품이 섞여 있어요. 사기 전에 <a href="#" onclick="openTg('https://t.me/chiikawa_jikgu/47');return false">정품 확인 체크리스트</a>를 한 번 보세요.</div>
     <div class="note">${U.at ? '시세 기준: ' + new Date(U.at).toLocaleDateString('ko-KR') : ''}</div>`;
   document.querySelectorAll('#usort button').forEach(b => b.onclick = () => { usedSort = b.dataset.s; document.querySelectorAll('#usort button').forEach(c => c.classList.toggle('on', c === b)); drawUsed(); });
   drawUsed();
@@ -254,8 +338,8 @@ function mainClick() {
   if (!memo.done && !memo.warned) { memo.warned = 1; store.set('memo', JSON.stringify(memo)); if (tg?.showConfirm) return tg.showConfirm('처음이라면 치이카와 마켓 회원가입이 한 번 필요해요. 결제창의 로그인 화면에서 "계정 생성"을 누르면 돼요. 결제창을 열까요?', ok => ok && openExt(cartUrl(vids))); }
   openExt(cartUrl(vids));
 }
-function watchIt(v) { v = String(v); if (!watch.includes(v)) { watch.push(v); store.set('watch', JSON.stringify(watch)); } renderList(); openTg(`https://t.me/${BOT}?start=w_${v}`); }
-function tab(t) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === t)); window.scrollTo(0, 0); if (t === 'cart') renderCart(); if (t === 'browse') renderList(); if (t === 'used') renderUsed(); setMain(); }
+function watchIt(v) { v = String(v); if (!watch.includes(v)) { watch.push(v); store.set('watch', JSON.stringify(watch)); } try { renderList(); } catch {} openTg(`https://t.me/${BOT}?start=w_${v}`); }
+function tab(t) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === t)); window.scrollTo(0, 0); if (t === 'cart') renderCart(); if (t === 'browse') renderList(); if (t === 'used') renderUsed(); if (t === 'dex') renderDex(); if (t !== 'dex') dexClose(); setMain(); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 document.querySelectorAll('#chips button').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('#chips button').forEach(c => c.classList.toggle('on', c === b)); renderList(); });
 $('#q').oninput = () => renderList();
@@ -264,13 +348,14 @@ $('#q').oninput = () => renderList();
   try { cart = JSON.parse(await store.get('cart') || '[]'); } catch { cart = []; }
   try { memo = JSON.parse(await store.get('memo') || '{}'); } catch { memo = {}; }
   try { watch = JSON.parse(await store.get('watch') || '[]'); } catch { watch = []; }
+  await loadOwn().catch(() => {});
   try { DATA = await (await fetch('data.json?t=' + Math.floor(Date.now() / 600000))).json(); } catch { toast('상품 목록을 불러오지 못했어요'); }
   BY = new Map(DATA.items.map(x => [String(x.v), x]));
   // 시작 파라미터: a_<vid>-<vid>… 담기, w_<vid> 알림, cart/first/used/browse 탭
   const p = tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('startapp') || '';
   let start = 'cart';
   if (p.startsWith('a_')) { let n = 0; for (const v of p.slice(2).split('-')) if (add(v, true)) n++; toast(n ? `${n}개 담았어요` : '이미 담겨 있어요'); }
-  else if (['browse', 'first', 'used', 'cart'].includes(p)) start = p;
+  else if (['browse', 'first', 'used', 'cart', 'dex'].includes(p)) start = p;
   else if (p.startsWith('used_')) { start = 'used'; const k = p.slice(5); if (CHAR_CODE[k]) usedF.c = CHAR_CODE[k]; }
   $('#cnt').textContent = cart.length;
   renderFirst(); tab(start);
