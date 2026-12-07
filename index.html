@@ -40,6 +40,7 @@ input[type=search],input[type=text]{width:100%;border:1px solid var(--line);bord
 .step .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
 .step.done .n{background:var(--green)}
 .step .b{flex:1}.step .b p{margin:2px 0 8px;line-height:1.5;font-size:15px}
+.filters{display:flex;gap:6px}.filters select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 6px;font-size:14px;background:#fff;color:var(--ink)}
 .memo label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .memo .f{display:flex;gap:6px}.memo .f input{flex:1}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;z-index:9;pointer-events:none;white-space:nowrap}
@@ -171,14 +172,63 @@ function tick(i) { memo.steps = memo.steps || []; memo.steps[i] = !memo.steps[i]
 function setMemo(k, v) { memo[k] = v.trim(); store.set('memo', JSON.stringify(memo)); toast('저장했어요'); }
 function copy(t) { if (!t) return toast('먼저 적어 주세요'); navigator.clipboard?.writeText(t).then(() => toast('복사했어요'), () => toast('길게 눌러 복사해 주세요')); haptic(); }
 
-function renderUsed() {
-  const kw = encodeURIComponent('ちいかわ');
-  const M = [['메루카리', `https://buyee.jp/mercari/search?keyword=${kw}&lang=ko`, '일본 최대 중고마켓'], ['라쿠텐 라쿠마', `https://buyee.jp/rakuma/search?keyword=${kw}&lang=ko`, '라쿠텐의 중고마켓'],
-    ['야후 옥션', `https://buyee.jp/item/search/query/${kw}?lang=ko`, 'Buyee 화면엔 JDirectItems Auction'], ['야후 플리마켓', `https://buyee.jp/paypayfleamarket/search?keyword=${kw}&lang=ko`, 'Buyee 화면엔 JDirectItems Fleamarket']];
-  $('#used').innerHTML = `<h2>일본 중고마켓 매물도 직접 살 수 있어요</h2>
-    <div class="note">Buyee는 일본 쇼핑을 대신 사서 한국으로 보내 주는 통로예요. 품절된 한정판도 일본 중고마켓에 매물이 있으면 한국어로 보고 주문할 수 있어요.</div>` +
-    M.map(m => `<div class="step"><div class="b"><b>${m[0]}</b><p>${m[2]}</p><button class="btn small" onclick="openExt('${m[1]}')">치이카와 매물 보기</button></div></div>`).join('') +
-    `<div class="sum">비용: 상품가 + 구매수수료 ¥500(주문당) + 일본 내 배송 + 국제배송(소형 약 ¥657~). 1개면 상품가에 약 ¥1,500 정도 더해져요. Buyee 가입이 따로 필요하고, 중고는 상태 설명을 꼭 읽어 주세요. 일부 링크는 제휴 링크예요.</div>`;
+// ---- 일본 중고 카탈로그 (used.json: 공식몰 품절 굿즈를 메루카리 거래 기록으로 순위화) ----
+let USED = null, usedSort = 'hot', usedF = { c: '', ty: '', se: '', q: '' };
+const CHAR_CODE = { chiikawa: '치이카와', hachiware: '하치와레', usagi: '우사기', momonga: '모몽가', kuri: '쿠리만쥬', rakko: '랏코', shisa: '시사', anoko: '아노코', yoroi: '갑옷씨' };
+const aff = u => (DATA.aff ? DATA.aff.replace('{url}', encodeURIComponent(u)) : u);
+const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+async function loadUsed() {
+  if (USED) return USED;
+  try { USED = await (await fetch('used.json?t=' + Math.floor(Date.now() / 600000))).json(); } catch { USED = { items: [] }; }
+  return USED;
+}
+function usedCard(x) {
+  const buyeeItem = x.mi ? aff(`https://buyee.jp/mercari/item/${x.mi}?lang=ko`) : null;
+  const buyeeAll = aff(`https://buyee.jp/mercari/search?keyword=${encodeURIComponent(x.q)}&lang=ko`);
+  const tags = [];
+  if (x.s30) tags.push(`<span class="tag">메루카리 30일 ${x.s30}건 거래</span>`);
+  if (x.sv && x.sv > 2000) tags.push(`<span class="tag red">번장보다 약 ${won(x.sv)} 쌈</span>`);
+  x.se.forEach(t => tags.push(`<span class="tag gray">${esc(t)}</span>`));
+  const lines = [];
+  lines.push(`정가 ${yen(x.j)}${x.d ? ' · ' + x.d.replace('-', '.') + ' 발매' : ''}`);
+  if (x.sm) lines.push(`판매완료 중앙값 <b>${yen(x.sm)}</b>`);
+  lines.push(x.o ? `지금 매물 ${x.o}개 · 최저 <b>${yen(x.m)}</b> → Buyee로 받으면 약 <b>${won(x.l)}</b>` : '지금 올라온 매물 없음');
+  if (x.b) lines.push(`번개장터 시세 ${won(x.b)}`);
+  const btns = [];
+  if (buyeeItem) btns.push(`<button class="btn small" onclick="openExt('${buyeeItem}')">최저가 매물 열기</button>`);
+  btns.push(`<button class="btn ghost small" onclick="openExt('${buyeeAll}')">일본 매물 전체</button>`);
+  if (x.bu) btns.push(`<button class="btn ghost small" onclick="openExt('${x.bu}')">번장</button>`);
+  return `<div class="item"><img src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div><div class="p" style="font-size:13px;line-height:1.55">${lines.join('<br>')}</div>${tags.join('')}<div class="actions">${btns.join('')}</div></div></div>`;
+}
+async function renderUsed() {
+  const el = $('#used');
+  const U = await loadUsed();
+  const xs0 = U.items || [];
+  const opts = (k, label) => { const vals = [...new Set(xs0.flatMap(x => Array.isArray(x[k]) ? x[k] : [x[k]]).filter(Boolean))]; return `<select onchange="usedF.${k === 'c' ? 'c' : k}=this.value;drawUsed()"><option value="">${label} 전체</option>${vals.map(v => `<option ${usedF[k] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`; };
+  el.innerHTML = `<h2>일본 중고로 사는 품절 굿즈</h2>
+    <div class="note">공식몰에서 품절된 굿즈를 일본 메루카리 거래 기록으로 골랐어요. 버튼을 누르면 Buyee 화면이 바로 열려서 한국에서 그 매물을 살 수 있어요.</div>
+    <div class="chips" id="usort">${[['hot', '인기순'], ['save', '한국보다 싼 순'], ['cheap', '최저가 순'], ['new', '최근 발매']].map(([k, l]) => `<button data-s="${k}" class="${usedSort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="filters">${opts('c', '캐릭터')}${opts('ty', '종류')}${opts('se', '시리즈')}</div>
+    <input type="search" placeholder="상품 찾기 (예: 클리닉 모몽가)" value="${esc(usedF.q)}" oninput="usedF.q=this.value;drawUsed()" style="margin-top:8px">
+    <div id="ulist"></div>
+    <h2>다른 일본 중고마켓도 Buyee로</h2>
+    <div class="actions">${[['메루카리', 'https://buyee.jp/mercari/search?keyword=%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F&lang=ko'], ['라쿠텐 라쿠마', 'https://buyee.jp/rakuma/search?keyword=%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F&lang=ko'], ['야후 옥션', 'https://buyee.jp/item/search/query/%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F?lang=ko'], ['야후 플리마켓', 'https://buyee.jp/paypayfleamarket/search?keyword=%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F&lang=ko']].map(([n, u]) => `<button class="btn ghost small" onclick="openExt('${aff(u)}')">${n}</button>`).join('')}</div>
+    <div class="sum">Buyee 도착가 = 매물가 + 구매수수료 ¥500 + 일본 내 배송(약 ¥300) + 국제배송(소형 약 ¥657~), 환율 반영 추정. 여러 개를 묶어 보내면 개당 비용이 줄어요. Buyee 가입이 따로 필요하고, 중고는 상태 설명을 꼭 읽어 주세요. 일부 링크는 제휴 링크예요(가격은 같아요).</div>
+    <div class="note">${U.at ? '시세 기준: ' + new Date(U.at).toLocaleDateString('ko-KR') : ''}</div>`;
+  document.querySelectorAll('#usort button').forEach(b => b.onclick = () => { usedSort = b.dataset.s; document.querySelectorAll('#usort button').forEach(c => c.classList.toggle('on', c === b)); drawUsed(); });
+  drawUsed();
+}
+function drawUsed() {
+  let xs = (USED?.items || []).slice();
+  if (usedF.c) xs = xs.filter(x => x.c.includes(usedF.c));
+  if (usedF.ty) xs = xs.filter(x => x.ty === usedF.ty);
+  if (usedF.se) xs = xs.filter(x => x.se.includes(usedF.se));
+  if (usedF.q) { const ws = usedF.q.toLowerCase().split(/\s+/).filter(Boolean); xs = xs.filter(x => ws.every(w => (x.t + ' ' + x.c.join(' ') + ' ' + x.se.join(' ')).toLowerCase().includes(w))); }
+  if (usedSort === 'save') xs = xs.filter(x => x.sv).sort((a, b) => b.sv - a.sv);
+  if (usedSort === 'cheap') xs = xs.filter(x => x.m).sort((a, b) => a.m - b.m);
+  if (usedSort === 'new') xs.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+  const el = $('#ulist'); if (!el) return;
+  el.innerHTML = xs.length ? xs.slice(0, 50).map(usedCard).join('') + (xs.length > 50 ? `<div class="note">${xs.length}개 중 50개만 보여요. 필터를 더 좁혀 보세요.</div>` : '') : '<div class="empty">조건에 맞는 상품이 없어요.</div>';
 }
 
 function setMain() {
@@ -198,7 +248,7 @@ function mainClick() {
   openExt(cartUrl(vids));
 }
 function watchIt(v) { v = String(v); if (!watch.includes(v)) { watch.push(v); store.set('watch', JSON.stringify(watch)); } renderList(); openTg(`https://t.me/${BOT}?start=w_${v}`); }
-function tab(t) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === t)); window.scrollTo(0, 0); if (t === 'cart') renderCart(); if (t === 'browse') renderList(); setMain(); }
+function tab(t) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === t)); window.scrollTo(0, 0); if (t === 'cart') renderCart(); if (t === 'browse') renderList(); if (t === 'used') renderUsed(); setMain(); }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 document.querySelectorAll('#chips button').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('#chips button').forEach(c => c.classList.toggle('on', c === b)); renderList(); });
 $('#q').oninput = () => renderList();
@@ -214,8 +264,9 @@ $('#q').oninput = () => renderList();
   let start = 'cart';
   if (p.startsWith('a_')) { let n = 0; for (const v of p.slice(2).split('-')) if (add(v, true)) n++; toast(n ? `${n}개 담았어요` : '이미 담겨 있어요'); }
   else if (['browse', 'first', 'used', 'cart'].includes(p)) start = p;
+  else if (p.startsWith('used_')) { start = 'used'; const k = p.slice(5); if (CHAR_CODE[k]) usedF.c = CHAR_CODE[k]; }
   $('#cnt').textContent = cart.length;
-  renderFirst(); renderUsed(); tab(start);
+  renderFirst(); tab(start);
 })();
 </script>
 </body>
