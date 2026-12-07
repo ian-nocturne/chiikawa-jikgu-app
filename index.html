@@ -183,7 +183,7 @@ async function loadUsed() {
   return USED;
 }
 function usedCard(x) {
-  const buyeeItem = x.mi ? aff(`https://buyee.jp/mercari/item/${x.mi}?lang=ko`) : null;
+  const buyeeItem = (x.mi && /^m\d+$/.test(x.mi)) ? aff(`https://buyee.jp/mercari/item/${x.mi}?lang=ko`) : null;
   const buyeeAll = aff(`https://buyee.jp/mercari/search?keyword=${encodeURIComponent(x.q)}&lang=ko`);
   const tags = [];
   if (x.s30) tags.push(`<span class="tag">메루카리 30일 ${x.s30}건 거래</span>`);
