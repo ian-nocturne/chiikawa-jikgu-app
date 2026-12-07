@@ -110,6 +110,7 @@ function itemCard(x, mode) {
   const btns = [];
   if (mode === 'cart') btns.push(`<button class="btn ghost small" onclick="rm('${x.v}')">빼기</button>`);
   else if (x.u) btns.push(`<button class="btn small" onclick="watchIt('${x.v}')">${watch.includes(String(x.v)) ? '알림 신청됨' : '판매 시작 알림'}</button>`);
+  else if (!x.a) btns.push(`<button class="btn small" onclick="watchIt('${x.v}')">${watch.includes(String(x.v)) ? '알림 신청됨' : '재입고 알림'}</button>`);
   else btns.push(inCart ? `<button class="btn ghost small" onclick="rm('${x.v}')">담김 · 빼기</button>` : `<button class="btn small" onclick="add('${x.v}');renderList();renderCart()">담기</button>`);
   btns.push(`<button class="btn ghost small" onclick="openExt('${prodUrl(x)}')">상품 보기</button>`);
   return `<div class="item"><img src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div>
@@ -196,6 +197,7 @@ function usedCard(x) {
   if (x.b) lines.push(`번개장터 시세 ${won(x.b)}`);
   const btns = [];
   btns.push(`<button class="btn small" onclick="openExt('${buyeeAll}')">일본 매물 최저가순 보기</button>`);
+  btns.push(`<button class="btn ghost small" onclick="openTg('https://t.me/${BOT}?start=tp_${x.h}')">목표가 알림</button>`);
   if (x.bu) btns.push(`<button class="btn ghost small" onclick="openExt('${x.bu}')">번장</button>`);
   return `<div class="item"><img src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div><div class="p" style="font-size:13px;line-height:1.55">${lines.join('<br>')}</div>${tags.join('')}<div class="actions">${btns.join('')}</div></div></div>`;
 }
@@ -205,7 +207,7 @@ async function renderUsed() {
   const xs0 = U.items || [];
   const opts = (k, label) => { const vals = [...new Set(xs0.flatMap(x => Array.isArray(x[k]) ? x[k] : [x[k]]).filter(Boolean))]; return `<select onchange="usedF.${k === 'c' ? 'c' : k}=this.value;drawUsed()"><option value="">${label} 전체</option>${vals.map(v => `<option ${usedF[k] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`; };
   el.innerHTML = `<h2>일본 중고로 사는 품절 굿즈</h2>
-    <div class="note">공식몰에서 품절된 굿즈를 일본 메루카리 거래 기록으로 골랐어요. 버튼을 누르면 Buyee에서 그 상품의 판매중 매물이 낮은 가격순으로 열려서 한국에서 바로 살 수 있어요.</div>
+    <div class="note">공식몰에서 품절된 굿즈를 일본 메루카리 거래 기록으로 골랐어요. 버튼을 누르면 Buyee에서 그 상품의 판매중 매물이 낮은 가격순으로 열려서 한국에서 바로 살 수 있어요. '목표가 알림'을 걸면 그 가격 이하 매물이 올라올 때 봇이 바로 알려 드려요.</div>
     <div class="chips" id="usort">${[['hot', '인기순'], ['save', '한국보다 싼 순'], ['cheap', '최저가 순'], ['new', '최근 발매']].map(([k, l]) => `<button data-s="${k}" class="${usedSort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="filters">${opts('c', '캐릭터')}${opts('ty', '종류')}${opts('se', '시리즈')}</div>
     <input type="search" placeholder="상품 찾기 (예: 클리닉 모몽가)" value="${esc(usedF.q)}" oninput="usedF.q=this.value;drawUsed()" style="margin-top:8px">
