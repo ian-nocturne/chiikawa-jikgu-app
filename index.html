@@ -160,7 +160,7 @@ function renderCart() {
   if (ship.length) {
     h += `<h2>치이카와 마켓 ${ship.length}종</h2>` + ship.map(x => itemCard(x, 'cart')).join('');
     if (buyable.length) {
-      h += `<div class="sum"><div class="row"><span>상품 ${buyable.length}종</span><b>${won(sub)}</b></div><div class="row"><span>배송비 (주문당 1번)</span><b>약 ${won(SHIP)}</b></div>
+      h += `<div class="sum"><div class="row"><span>상품 ${buyable.length}종</span><b>${won(sub)}</b></div><div class="row"><span>배송비 (주문당 1번)</span><b>약 26,000원</b></div>
       <div class="row tot"><span>예상 합계</span><span>약 ${won(sub + SHIP)}</span></div>
       <div class="note">세금은 상품 가격에 들어 있어요.</div>
       ${buyable.length < 3 ? `<div class="verdict warn">${3 - buyable.length}개 더 담으면 개당 배송비가 약 ${won(SHIP / 3)}으로 줄어요.</div>` : `<div class="verdict">${buyable.length}개를 함께 사서 개당 배송비는 약 ${won(SHIP / buyable.length)}이에요.</div>`}</div>`;
