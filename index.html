@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>치이카와 직구 장바구니</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#fff7f2;--card:#fff;--ink:#3b2f2f;--sub:#8d7f7b;--pink:#e0607e;--pinkbg:#ffe3ea;--line:#f0e4df;--green:#4f9d69}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px}
+.tabs{display:flex;gap:6px;background:#f3e6e1;border-radius:14px;padding:4px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:11px;font-size:15px;font-weight:700;color:var(--sub)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tabs .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--pink);color:#fff;font-size:12px;line-height:20px}
+main{padding:4px 14px 120px}
+.sec{display:none}.sec.on{display:block}
+h2{font-size:20px;margin:16px 2px 10px}
+.note{color:var(--sub);font-size:14px;line-height:1.5;margin:6px 2px}
+.item{display:flex;gap:12px;background:var(--card);border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 1px 6px rgba(200,120,120,.08)}
+.item img{width:76px;height:76px;object-fit:contain;border-radius:12px;background:#f7efec;flex:none}
+.item .info{flex:1;min-width:0}
+.item .t{font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .p{font-size:15px;margin-top:4px}.item .p b{color:var(--pink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0;background:#fbefd5;color:#8a6f3b}
+.tag.red{background:#ffe1e1;color:#b33}.tag.gray{background:#eee;color:#777}
+.btn{border:0;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:800;background:var(--pink);color:#fff}
+.btn.ghost{background:#f3e6e1;color:var(--ink)}.btn.small{padding:7px 10px;font-size:13px}
+.btn.block{display:block;width:100%;padding:14px;font-size:16px;margin-top:10px;text-align:center;text-decoration:none}
+.actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.sum{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;line-height:1.7}
+.sum .row{display:flex;justify-content:space-between}.sum .tot{font-size:19px;font-weight:800;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
+.empty{text-align:center;color:var(--sub);padding:40px 10px;line-height:1.7}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 10px}
+.chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;color:var(--sub)}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=search],input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fff;color:var(--ink)}
+.step{display:flex;gap:12px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;align-items:flex-start}
+.step .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step.done .n{background:var(--green)}
+.step .b{flex:1}.step .b p{margin:2px 0 8px;line-height:1.5;font-size:15px}
+.memo label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.memo .f{display:flex;gap:6px}.memo .f input{flex:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;z-index:9;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:.92}
+.foot{color:var(--sub);font-size:12px;line-height:1.6;margin:20px 2px}
+a{color:var(--pink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs">
+    <button data-tab="cart" class="on">장바구니<span class="cnt" id="cnt">0</span></button>
+    <button data-tab="browse">둘러보기</button>
+    <button data-tab="first">처음이에요</button>
+    <button data-tab="used">일본 중고</button>
+  </div>
+</header>
+<main>
+  <section id="cart" class="sec on"></section>
+  <section id="browse" class="sec">
+    <input type="search" id="q" placeholder="상품 찾기 (예: 하치와레 마스코트)">
+    <div class="chips" id="chips">
+      <button data-f="hot" class="on">지금 살 수 있는 신상·재입고</button>
+      <button data-f="soon">발매 예정</button>
+      <button data-f="all">전체 판매중</button>
+    </div>
+    <div id="list"></div>
+  </section>
+  <section id="first" class="sec"></section>
+  <section id="used" class="sec"></section>
+  <div class="foot">비공식 팬 정보 채널 t.me/chiikawa_jikgu · 구매대행 아님 · 결제는 치이카와 마켓 본인 계정으로 직접 진행돼요. 가격은 수집 시점 기준이라 결제 화면에서 다시 확인해 주세요.</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const SHIP = 26350, BOT = 'chiikawa_jikgu_alert_bot';
+const won = n => (Math.round(n / 100) * 100).toLocaleString('ko-KR') + '원';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = s => document.querySelector(s);
+let DATA = { items: [] }, BY = new Map(), cart = [], watch = [], memo = {};
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1600); };
+const haptic = () => tg?.HapticFeedback?.impactOccurred?.('light');
+
+// ---- 저장: 텔레그램 클라우드 저장소(이 봇 전용, 내 계정에만) → 없으면 브라우저 저장 ----
+const store = {
+  get: k => new Promise(r => { if (tg?.CloudStorage && tg.isVersionAtLeast?.('6.9')) tg.CloudStorage.getItem(k, (e, v) => r(e ? localStorage.getItem(k) : v)); else r(localStorage.getItem(k)); }),
+  set: (k, v) => { localStorage.setItem(k, v); if (tg?.CloudStorage && tg.isVersionAtLeast?.('6.9')) tg.CloudStorage.setItem(k, v, () => {}); },
+};
+const save = () => { store.set('cart', JSON.stringify(cart)); $('#cnt').textContent = cart.length; };
+const price = x => x.k || Math.round(x.j * (DATA.ge || 9.7) / 100) * 100;
+const openExt = u => (tg?.openLink ? tg.openLink(u) : window.open(u, '_blank'));
+const openTg = u => (tg?.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, '_blank'));
+const cartUrl = vids => 'https://chiikawamarket.jp/ko/cart/' + vids.map(v => v + ':1').join(',');
+const prodUrl = x => 'https://chiikawamarket.jp/ko/products/' + x.h;
+
+function add(v, quiet) { v = String(v); if (cart.includes(v)) { if (!quiet) toast('이미 담겨 있어요'); return false; } if (cart.length >= 30) { toast('최대 30개까지 담을 수 있어요'); return false; } cart.push(v); save(); haptic(); if (!quiet) toast('담았어요 (' + cart.length + '개)'); return true; }
+function rm(v) { cart = cart.filter(x => x !== String(v)); save(); haptic(); renderCart(); renderList(); }
+
+function itemCard(x, mode) {
+  const inCart = cart.includes(String(x.v));
+  const tags = [];
+  if (x.u) tags.push(`<span class="tag">발매 예정${x.r ? ' ' + (+x.r.slice(4, 6)) + '/' + (+x.r.slice(6, 8)) : ''}</span>`);
+  else if (!x.a) tags.push('<span class="tag gray">품절</span>');
+  if (x.n) tags.push('<span class="tag red">해외배송 불가</span>');
+  if (x.l) tags.push(`<span class="tag">1회 ${x.l}개 한정</span>`);
+  if (x.e) tags.push(`<span class="tag">${esc(x.e)}</span>`);
+  const btns = [];
+  if (mode === 'cart') btns.push(`<button class="btn ghost small" onclick="rm('${x.v}')">빼기</button>`);
+  else if (x.u) btns.push(`<button class="btn small" onclick="watchIt('${x.v}')">${watch.includes(String(x.v)) ? '알림 신청됨' : '판매 시작 알림'}</button>`);
+  else btns.push(inCart ? `<button class="btn ghost small" onclick="rm('${x.v}')">담김 · 빼기</button>` : `<button class="btn small" onclick="add('${x.v}');renderList();renderCart()">담기</button>`);
+  btns.push(`<button class="btn ghost small" onclick="openExt('${prodUrl(x)}')">상품 보기</button>`);
+  return `<div class="item"><img loading="lazy" src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div>
+    <div class="p"><b>${won(price(x))}</b>${x.k ? '' : ' (추정)'} · ¥${x.j.toLocaleString('ja-JP')}</div>${tags.join('')}<div class="actions">${btns.join('')}</div></div></div>`;
+}
+
+function renderCart() {
+  const el = $('#cart');
+  const items = cart.map(v => BY.get(v)).filter(Boolean);
+  const gone = cart.filter(v => !BY.has(v));
+  if (!items.length) {
+    el.innerHTML = `<div class="empty">장바구니가 비어 있어요.<br>채널 글의 <b>장바구니 담기</b>나 <b>둘러보기</b>에서 담아 보세요.</div>
+      <button class="btn block" onclick="tab('browse')">둘러보기</button>`;
+    setMain(); return;
+  }
+  const ship = items.filter(x => !x.n), noShip = items.filter(x => x.n);
+  const buyable = ship.filter(x => x.a && !x.u);
+  const sub = ship.reduce((s, x) => s + price(x), 0);
+  let h = `<h2>공식 직배송 ${ship.length}종</h2>` + ship.map(x => itemCard(x, 'cart')).join('');
+  if (ship.length) h += `<div class="sum"><div class="row"><span>상품 합계</span><b>${won(sub)}</b></div><div class="row"><span>배송비 (주문당 1회)</span><b>약 ${SHIP.toLocaleString('ko-KR')}원</b></div>
+    <div class="row tot"><span>예상 총액</span><span>약 ${won(sub + SHIP)}</span></div><div class="note">관부가세는 상품가에 포함 · 개당 배송비 약 ${won(SHIP / ship.length)}</div></div>`;
+  if (ship.length && buyable.length < ship.length) h += `<div class="note">품절·발매 전 상품은 결제창에서 빠져요.</div>`;
+  if (noShip.length) h += `<h2>해외배송 불가 ${noShip.length}종</h2><div class="note">이 상품들은 Buyee의 'URL로 주문'으로 받을 수 있어요. 주소 복사 후 붙여 넣기.</div>` +
+    noShip.map(x => itemCard(x, 'cart') + `<div class="actions" style="margin:-4px 0 12px"><button class="btn ghost small" onclick="copy('${prodUrl(x)}')">상품 주소 복사</button><button class="btn small" onclick="openExt('https://buyee.jp/myurlpurchase/product/input')">Buyee로 주문</button></div>`).join('');
+  if (gone.length) h += `<div class="note">판매 목록에서 사라진 상품 ${gone.length}개는 뺐어요.</div>`;
+  if (gone.length) { cart = cart.filter(v => BY.has(v)); save(); }
+  if (!memo.done) h += `<div class="sum">처음이면 결제 전에 <b>준비물</b>(통관번호·영어 주소)과 치이카와 마켓 <b>회원가입</b>이 한 번 필요해요. <a href="#" onclick="tab('first');return false">3분 준비하기</a></div>`;
+  el.innerHTML = h;
+  setMain();
+}
+
+let filter = 'hot';
+function renderList() {
+  const q = ($('#q').value || '').trim().toLowerCase();
+  let xs = DATA.items;
+  if (filter === 'hot') xs = xs.filter(x => x.e && x.a);
+  if (filter === 'soon') xs = xs.filter(x => x.u);
+  if (filter === 'all') xs = xs.filter(x => x.a);
+  if (q) { const ws = q.split(/\s+/); xs = DATA.items.filter(x => ws.every(w => (x.t + ' ' + (x.s || '')).toLowerCase().includes(w))); }
+  $('#list').innerHTML = xs.length ? xs.slice(0, 80).map(x => itemCard(x)).join('') + (xs.length > 80 ? `<div class="note">${xs.length}개 중 80개만 보여요. 검색어를 더 넣어 보세요.</div>` : '') : '<div class="empty">찾는 상품이 없어요.</div>';
+}
+
+const STEPS = [
+  ['통관번호 받기', '관세청 ECOS에서 개인통관고유부호를 받아요. 휴대폰 인증 1분, P로 시작하는 번호.', 'https://ecos.customs.go.kr/ecp/index.do', '관세청 ECOS 열기'],
+  ['영어 주소 만들기', '네이버에 영문주소 변환을 검색하고 우리 집 주소를 넣어 영문 줄을 복사해요.', 'https://m.search.naver.com/search.naver?query=' + encodeURIComponent('영문주소 변환'), '네이버 영문주소 변환'],
+  ['치이카와 마켓 회원가입', '성·이름(영어), 이메일, 비밀번호(영어+숫자 5자 이상). 결제창에서 해도 돼요.', 'https://chiikawamarket.jp/ko/account/register', '회원가입 열기'],
+  ['해외결제 카드 준비', 'VISA·Master·JCB 로고가 있는 카드면 돼요.', null, null],
+];
+function renderFirst() {
+  const d = memo.steps || [];
+  let h = '<h2>처음 한 번만 준비해요</h2>' + STEPS.map((s, i) => `<div class="step ${d[i] ? 'done' : ''}"><div class="n">${d[i] ? '✓' : i + 1}</div><div class="b"><b>${s[0]}</b><p>${s[1]}</p>
+    <div class="actions">${s[2] ? `<button class="btn small" onclick="openExt('${s[2]}')">${s[3]}</button>` : ''}<button class="btn ghost small" onclick="tick(${i})">${d[i] ? '다시 하기' : '했어요'}</button></div></div></div>`).join('');
+  h += `<h2>결제할 때 복사할 정보 메모</h2><div class="note">결제 화면에서 한 번에 복사해 붙여 넣을 수 있게 적어 두세요. 내 텔레그램 계정의 이 봇 전용 저장소에만 저장돼요. 채널 운영자는 볼 수 없어요.</div><div class="memo">` +
+    [['addr', '영어 주소 (도로명)'], ['addr2', '상세 주소 (동·호수)'], ['zip', '우편번호'], ['phone', '휴대폰'], ['pccc', '개인통관고유부호']].map(([k, l]) =>
+      `<label>${l}</label><div class="f"><input type="text" id="m_${k}" value="${esc(memo[k] || '')}" onchange="setMemo('${k}',this.value)"><button class="btn ghost small" onclick="copy(document.getElementById('m_${k}').value)">복사</button></div>`).join('') + '</div>';
+  h += `<button class="btn block" onclick="tab('cart')">장바구니로 가기</button>`;
+  $('#first').innerHTML = h;
+}
+function tick(i) { memo.steps = memo.steps || []; memo.steps[i] = !memo.steps[i]; memo.done = STEPS.every((_, j) => memo.steps[j]); store.set('memo', JSON.stringify(memo)); renderFirst(); haptic(); }
+function setMemo(k, v) { memo[k] = v.trim(); store.set('memo', JSON.stringify(memo)); toast('저장했어요'); }
+function copy(t) { if (!t) return toast('먼저 적어 주세요'); navigator.clipboard?.writeText(t).then(() => toast('복사했어요'), () => toast('길게 눌러 복사해 주세요')); haptic(); }
+
+function renderUsed() {
+  const kw = encodeURIComponent('ちいかわ');
+  const M = [['메루카리', `https://buyee.jp/mercari/search?keyword=${kw}&lang=ko`, '일본 최대 중고마켓'], ['라쿠텐 라쿠마', `https://buyee.jp/rakuma/search?keyword=${kw}&lang=ko`, '라쿠텐의 중고마켓'],
+    ['야후 옥션', `https://buyee.jp/item/search/query/${kw}?lang=ko`, 'Buyee 화면엔 JDirectItems Auction'], ['야후 플리마켓', `https://buyee.jp/paypayfleamarket/search?keyword=${kw}&lang=ko`, 'Buyee 화면엔 JDirectItems Fleamarket']];
+  $('#used').innerHTML = `<h2>일본 중고마켓 매물도 직접 살 수 있어요</h2>
+    <div class="note">Buyee는 일본 쇼핑을 대신 사서 한국으로 보내 주는 통로예요. 품절된 한정판도 일본 중고마켓에 매물이 있으면 한국어로 보고 주문할 수 있어요.</div>` +
+    M.map(m => `<div class="step"><div class="b"><b>${m[0]}</b><p>${m[2]}</p><button class="btn small" onclick="openExt('${m[1]}')">치이카와 매물 보기</button></div></div>`).join('') +
+    `<div class="sum">비용: 상품가 + 구매수수료 ¥500(주문당) + 일본 내 배송 + 국제배송(소형 약 ¥657~). 1개면 상품가에 약 ¥1,500 정도 더해져요. Buyee 가입이 따로 필요하고, 중고는 상태 설명을 꼭 읽어 주세요. 일부 링크는 제휴 링크예요.</div>`;
+}
+
+function setMain() {
+  if (!tg?.MainButton) return;
+  const cur = document.querySelector('.tabs .on')?.dataset.tab;
+  const buyable = cart.map(v => BY.get(v)).filter(x => x && x.a && !x.u && !x.n);
+  tg.MainButton.offClick(mainClick);
+  if (cur === 'cart' && buyable.length) { tg.MainButton.setParams({ text: `결제창 열기 (${buyable.length}종 · 배송비 1회)`, color: '#e0607e', text_color: '#ffffff', is_visible: true }); tg.MainButton.onClick(mainClick); }
+  else if (cur !== 'cart' && cart.length) { tg.MainButton.setParams({ text: `장바구니 보기 (${cart.length})`, color: '#3b2f2f', text_color: '#ffffff', is_visible: true }); tg.MainButton.onClick(mainClick); }
+  else tg.MainButton.hide();
+}
+function mainClick() {
+  const cur = document.querySelector('.tabs .on')?.dataset.tab;
+  if (cur !== 'cart') return tab('cart');
+  const vids = cart.map(v => BY.get(v)).filter(x => x && x.a && !x.u && !x.n).map(x => x.v);
+  if (!memo.done && !memo.warned) { memo.warned = 1; store.set('memo', JSON.stringify(memo)); if (tg?.showConfirm) return tg.showConfirm('처음이라면 치이카와 마켓 회원가입이 한 번 필요해요. 결제창의 로그인 화면에서 "계정 생성"을 누르면 돼요. 결제창을 열까요?', ok => ok && openExt(cartUrl(vids))); }
+  openExt(cartUrl(vids));
+}
+function watchIt(v) { v = String(v); if (!watch.includes(v)) { watch.push(v); store.set('watch', JSON.stringify(watch)); } renderList(); openTg(`https://t.me/${BOT}?start=w_${v}`); }
+function tab(t) { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === t)); window.scrollTo(0, 0); if (t === 'cart') renderCart(); if (t === 'browse') renderList(); setMain(); }
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+document.querySelectorAll('#chips button').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('#chips button').forEach(c => c.classList.toggle('on', c === b)); renderList(); });
+$('#q').oninput = () => renderList();
+
+(async () => {
+  try { cart = JSON.parse(await store.get('cart') || '[]'); } catch { cart = []; }
+  try { memo = JSON.parse(await store.get('memo') || '{}'); } catch { memo = {}; }
+  try { watch = JSON.parse(await store.get('watch') || '[]'); } catch { watch = []; }
+  try { DATA = await (await fetch('data.json?t=' + Math.floor(Date.now() / 600000))).json(); } catch { toast('상품 목록을 불러오지 못했어요'); }
+  BY = new Map(DATA.items.map(x => [String(x.v), x]));
+  // 시작 파라미터: a_<vid>-<vid>… 담기, w_<vid> 알림, cart/first/used/browse 탭
+  const p = tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get('startapp') || '';
+  let start = 'cart';
+  if (p.startsWith('a_')) { let n = 0; for (const v of p.slice(2).split('-')) if (add(v, true)) n++; toast(n ? `${n}개 담았어요` : '이미 담겨 있어요'); }
+  else if (['browse', 'first', 'used', 'cart'].includes(p)) start = p;
+  $('#cnt').textContent = cart.length;
+  renderFirst(); renderUsed(); tab(start);
+})();
+</script>
+</body>
+</html>
