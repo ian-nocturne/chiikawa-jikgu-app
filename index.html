@@ -250,7 +250,7 @@ function usedCard(x) {
     `<button class="btn ghost small" onclick="openTg('https://t.me/${BOT}?start=tp_${x.h}')">목표가 알림</button>`];
   if (x.rc && !x.nr && !x.av && x.v) btns.push(`<button class="btn ghost small" onclick="watchIt('${x.v}')">${watch.includes(String(x.v)) ? '알림 신청됨' : '재입고 알림 받기'}</button>`);
   // 판정 문장은 번개장터가 더 싸거나 재입고를 기다리는 게 나을 때만
-  const vd = verdictUsed(x); const showVd = (x.b && x.l && x.b < x.l) || /기다려/.test(vd) || x.av;
+  const vd = x.rr ? `<div class="verdict warn"><b>다시 판매 예정</b> ${esc(x.rr.text)} <a href="#" onclick="openExt('${x.rr.url}');return false">공식 판매처</a><br>지금 중고로 웃돈 주고 살 필요는 거의 없어요.</div>` : verdictUsed(x); const showVd = x.rr || (x.b && x.l && x.b < x.l) || /기다려/.test(vd) || x.av;
   return `<div class="item"><img src="${esc(x.i || '')}" alt="" loading="lazy"><div class="info"><div class="t">${esc(tt(x.t))}</div><div class="p" style="line-height:1.45">${lines.join('')}</div>${tags.join('')}${showVd ? vd : ''}<div class="actions">${btns.join('')}</div></div></div>`;
 }
 async function renderUsed() {
