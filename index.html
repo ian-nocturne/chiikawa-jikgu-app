@@ -111,7 +111,7 @@ function itemCard(x, mode) {
   else if (x.u) btns.push(`<button class="btn small" onclick="watchIt('${x.v}')">${watch.includes(String(x.v)) ? '알림 신청됨' : '판매 시작 알림'}</button>`);
   else btns.push(inCart ? `<button class="btn ghost small" onclick="rm('${x.v}')">담김 · 빼기</button>` : `<button class="btn small" onclick="add('${x.v}');renderList();renderCart()">담기</button>`);
   btns.push(`<button class="btn ghost small" onclick="openExt('${prodUrl(x)}')">상품 보기</button>`);
-  return `<div class="item"><img loading="lazy" src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div>
+  return `<div class="item"><img src="${esc(x.i || '')}" alt=""><div class="info"><div class="t">${esc(x.t)}</div>
     <div class="p"><b>${won(price(x))}</b>${x.k ? '' : ' (추정)'} · ¥${x.j.toLocaleString('ja-JP')}</div>${tags.join('')}<div class="actions">${btns.join('')}</div></div></div>`;
 }
 
@@ -129,7 +129,7 @@ function renderCart() {
   const sub = ship.reduce((s, x) => s + price(x), 0);
   let h = `<h2>공식 직배송 ${ship.length}종</h2>` + ship.map(x => itemCard(x, 'cart')).join('');
   if (ship.length) h += `<div class="sum"><div class="row"><span>상품 합계</span><b>${won(sub)}</b></div><div class="row"><span>배송비 (주문당 1회)</span><b>약 ${SHIP.toLocaleString('ko-KR')}원</b></div>
-    <div class="row tot"><span>예상 총액</span><span>약 ${won(sub + SHIP)}</span></div><div class="note">관부가세는 상품가에 포함 · 개당 배송비 약 ${won(SHIP / ship.length)}</div></div>`;
+    <div class="row tot"><span>예상 총액</span><span>약 ${won(sub + SHIP)}</span></div><div class="note">관부가세는 상품가에 포함 · 개당 배송비 약 ${Math.round(SHIP / ship.length).toLocaleString('ko-KR')}원</div></div>`;
   if (ship.length && buyable.length < ship.length) h += `<div class="note">품절·발매 전 상품은 결제창에서 빠져요.</div>`;
   if (noShip.length) h += `<h2>해외배송 불가 ${noShip.length}종</h2><div class="note">이 상품들은 Buyee의 'URL로 주문'으로 받을 수 있어요. 주소 복사 후 붙여 넣기.</div>` +
     noShip.map(x => itemCard(x, 'cart') + `<div class="actions" style="margin:-4px 0 12px"><button class="btn ghost small" onclick="copy('${prodUrl(x)}')">상품 주소 복사</button><button class="btn small" onclick="openExt('https://buyee.jp/myurlpurchase/product/input')">Buyee로 주문</button></div>`).join('');
@@ -148,7 +148,7 @@ function renderList() {
   if (filter === 'soon') xs = xs.filter(x => x.u);
   if (filter === 'all') xs = xs.filter(x => x.a);
   if (q) { const ws = q.split(/\s+/); xs = DATA.items.filter(x => ws.every(w => (x.t + ' ' + (x.s || '')).toLowerCase().includes(w))); }
-  $('#list').innerHTML = xs.length ? xs.slice(0, 80).map(x => itemCard(x)).join('') + (xs.length > 80 ? `<div class="note">${xs.length}개 중 80개만 보여요. 검색어를 더 넣어 보세요.</div>` : '') : '<div class="empty">찾는 상품이 없어요.</div>';
+  $('#list').innerHTML = xs.length ? xs.slice(0, 60).map(x => itemCard(x)).join('') + (xs.length > 60 ? `<div class="note">${xs.length}개 중 60개만 보여요. 검색어를 더 넣어 보세요.</div>` : '') : '<div class="empty">찾는 상품이 없어요.</div>';
 }
 
 const STEPS = [
