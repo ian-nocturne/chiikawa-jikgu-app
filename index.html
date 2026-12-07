@@ -232,6 +232,7 @@ async function loadUsed() {
 }
 function usedCard(x) {
   const tags = [];
+  if (x.os) tags.push('<span class="tag red">공식몰 밖 콜라보</span>');
   if (x.s30) tags.push(`<span class="tag">최근 30일 ${x.s30}건 거래</span>`);
   x.se.forEach(t => tags.push(`<span class="tag gray">${esc(t)}</span>`));
   const lines = [`정가 ${yen(x.j)}${x.d ? ' · ' + x.d.replace('-', '.') + ' 발매' : ''}`];
