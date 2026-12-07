@@ -220,7 +220,9 @@ async function renderUsed() {
 }
 function drawUsed() {
   let xs = (USED?.items || []).slice();
-  if (usedF.c) xs = xs.filter(x => x.c.includes(usedF.c));
+  const SYN = { '모몽가': ['모몽가', '하늘다람쥐'], '우사기': ['우사기', '토끼'], '하치와레': ['하치와레', '가르마'], '쿠리만쥬': ['쿠리만쥬', '밤만쥬'], '랏코': ['랏코', '해달'], '아노코': ['아노코', '그 아이'], '고본야': ['헌책방', '고본야'], '시사': ['시사'], '갑옷씨': ['갑옷'], '오데': ['오데'], '장수풍뎅이': ['풍뎅이'], '치이카와': ['(치이카와', '치이카와 &'] };
+  // 여러 캐릭터가 함께 나오는 상품(단체 굿즈)은 제목에 그 캐릭터 이름이 있을 때만 포함
+  if (usedF.c) xs = xs.filter(x => x.c.includes(usedF.c) && (x.c.length <= 2 || (SYN[usedF.c] || [usedF.c]).some(w => x.t.includes(w))));
   if (usedF.ty) xs = xs.filter(x => x.ty === usedF.ty);
   if (usedF.se) xs = xs.filter(x => x.se.includes(usedF.se));
   if (usedF.q) { const ws = usedF.q.toLowerCase().split(/\s+/).filter(Boolean); xs = xs.filter(x => ws.every(w => (x.t + ' ' + x.c.join(' ') + ' ' + x.se.join(' ')).toLowerCase().includes(w))); }
