@@ -94,7 +94,7 @@ const SHIP = 26350, BOT = 'chiikawa_jikgu_alert_bot', AUTH_POST = 'https://t.me/
 const won = n => (Math.round(n / 100) * 100).toLocaleString('ko-KR') + '원';
 // 큰 금액은 '약 6.1만 원'처럼 짧게
 const man = n => n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만 원' : won(n);
-const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+const yen = n => { const k = n * ((typeof USED?.fx === "number" ? USED.fx : USED?.fx?.krwPerJpy) || (DATA.ge ? DATA.ge / 1.18 : 8.2)); return '¥' + Math.round(n).toLocaleString('ja-JP') + `(약 ${k >= 10000 ? (Math.round(k / 1000) / 10) + '만 원' : (Math.round(k / 100) * 100).toLocaleString('ko-KR') + '원'})`; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = s => document.querySelector(s);
 // 상품명 정리: '(예약)' 접두어, 반복된 '치이카와'
