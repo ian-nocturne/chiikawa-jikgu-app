@@ -214,6 +214,10 @@ async function renderUsed() {
     <div id="ulist"></div>
     <h2>다른 일본 중고마켓도 Buyee로</h2>
     <div class="actions">${[['메루카리', 'https://buyee.jp/mercari/search?keyword=%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F&lang=ko'], ['라쿠텐 라쿠마', 'https://buyee.jp/rakuma/search?keyword=%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F&lang=ko'], ['야후 옥션', 'https://buyee.jp/item/search/query/%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F?lang=ko'], ['야후 플리마켓', 'https://buyee.jp/paypayfleamarket/search?keyword=%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F&lang=ko']].map(([n, u]) => `<button class="btn ghost small" onclick="openExt('${aff(u)}')">${n}</button>`).join('')}</div>
+    ${DATA?.cp ? `<h2>한국에서 바로 받는 국내 정품</h2>
+    <div class="note">급하면 국내 정식 수입품도 있어요. 로켓배송이면 보통 1~2일 안에 와요. 가격은 일본 공식몰보다 비쌀 수 있으니 비교해 보세요.</div>
+    <div class="actions">${Object.entries(DATA.cp).map(([n, u]) => `<button class="btn ghost small" onclick="openExt('${u}')">쿠팡: ${esc(n)}</button>`).join('')}</div>
+    <div class="note" style="font-size:11px">이 버튼은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>` : ''}
     <div class="sum">Buyee 도착가 = 매물가 + 구매수수료 ¥500 + 일본 내 배송(약 ¥300) + 국제배송(소형 약 ¥657~), 환율 반영 추정. 여러 개를 묶어 보내면 개당 비용이 줄어요. Buyee 가입이 따로 필요하고, 중고는 상태 설명을 꼭 읽어 주세요. 일부 링크는 제휴 링크예요(가격은 같아요).</div>
     <div class="note">${U.at ? '시세 기준: ' + new Date(U.at).toLocaleDateString('ko-KR') : ''}</div>`;
   document.querySelectorAll('#usort button').forEach(b => b.onclick = () => { usedSort = b.dataset.s; document.querySelectorAll('#usort button').forEach(c => c.classList.toggle('on', c === b)); drawUsed(); });
